@@ -1,5 +1,5 @@
 {
-  "name": "refunddesk-workbench",
+  "name": "refunddesk-web",
   "private": true,
   "type": "module",
   "scripts": {

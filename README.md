@@ -1,6 +1,6 @@
 # RefundDesk Web 工作台
 
-运行 I3 的应用 API、MCP Server、Worker 与模拟支付服务，使用已配置密码的演示租户成员登录。开发环境在 web 目录执行以下命令。
+先启动 [refunddesk](https://github.com/jacky-jiang/refunddesk) 后端的应用 API、MCP Server、Worker 与模拟支付服务，使用已配置密码的演示租户成员登录。使用 Node.js 24 和 npm，在本仓库根目录执行以下命令。
 
 ```sh
 npm ci
@@ -30,7 +30,7 @@ REFUNDDESK_API=http://127.0.0.1:8000 npm run dev -- --host 127.0.0.1
 
 ## 验证
 
-在 web 目录运行：
+在本仓库根目录运行：
 
 ```sh
 npm test
