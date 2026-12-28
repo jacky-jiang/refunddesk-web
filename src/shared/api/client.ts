@@ -1,3 +1,10 @@
+declare const __RD_API_BASE__: string;
+
+const apiBase =
+  typeof __RD_API_BASE__ === "undefined"
+    ? "/api"
+    : __RD_API_BASE__;
+
 const messages: Record<string, string> = {
   INVALID_CREDENTIALS: "登录失败，请核对租户 ID、用户 ID 和密码。",
   UNAUTHENTICATED: "登录已失效，请重新登录。",
@@ -22,7 +29,7 @@ export async function api<T>(
   body?: unknown,
   headers: Record<string, string> = {},
 ): Promise<T> {
-  const response = await fetch("/api" + path, {
+  const response = await fetch(apiBase + path, {
     method: body === undefined ? "GET" : "POST",
     headers: {
       "Content-Type": "application/json",
