@@ -1,0 +1,73 @@
+name: RefundDesk Web CI and Deploy
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, chore/deployment]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Verify subpath and package
+        run: |
+          set -euo pipefail
+          grep -Fq '/refunddesk/assets/' dist/index.html
+          grep -Fq '/refunddesk/api' dist/assets/*.js
+          bash -n scripts/web-ssh.sh
+          python3 -m py_compile scripts/web-release.py
+          tar -czf build.tar.gz -C dist .
+          sha256sum build.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-${{ github.sha }}
+          path: build.tar.gz
+          retention-days: 7
+          overwrite: true
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: refunddesk-web-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-${{ github.sha }}
+      - name: Reject superseded commits
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+      - name: Deploy and verify
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_URL: ${{ vars.DEPLOY_URL }}
+          TARGET_DIR: ${{ vars.TARGET_DIR }}
+          KEEP_RELEASES: ${{ vars.KEEP_RELEASES }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: bash scripts/web-ssh.sh deploy
