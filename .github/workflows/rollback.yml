@@ -1,0 +1,38 @@
+name: RefundDesk Web Rollback
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '输入 list 查看版本，或粘贴完整版本目录名执行回滚'
+        required: true
+        default: list
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency:
+      group: refunddesk-web-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: List or restore
+        env:
+          VERSION: ${{ inputs.version }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_URL: ${{ vars.DEPLOY_URL }}
+          TARGET_DIR: ${{ vars.TARGET_DIR }}
+          KEEP_RELEASES: ${{ vars.KEEP_RELEASES }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: bash scripts/web-ssh.sh rollback
